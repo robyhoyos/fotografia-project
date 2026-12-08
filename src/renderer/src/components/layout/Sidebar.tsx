@@ -10,7 +10,7 @@ import { useSettingValue } from '../../hooks/useSettings'
 import { useThemeTokens } from '../../lib/theme'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 
-type View = 'events' | 'scanner' | 'dashboard' | 'alerts' | 'clients' | 'settings'
+type View = 'events' | 'dashboard' | 'alerts' | 'clients' | 'settings' | 'expenses'
 
 interface SidebarProps {
   activeView: View
@@ -18,7 +18,7 @@ interface SidebarProps {
 }
 
 // Vistas solo visibles para administradores (acceso total).
-const ADMIN_ONLY_VIEWS: View[] = ['clients', 'settings']
+const ADMIN_ONLY_VIEWS: View[] = ['clients', 'settings', 'expenses']
 
 const NAV_ITEMS: { id: View; label: string; icon: React.ReactNode }[] = [
   {
@@ -27,15 +27,6 @@ const NAV_ITEMS: { id: View; label: string; icon: React.ReactNode }[] = [
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-      </svg>
-    ),
-  },
-  {
-    id: 'scanner',
-    label: 'Escanear',
-    icon: (
-      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
       </svg>
     ),
   },
@@ -54,6 +45,15 @@ const NAV_ITEMS: { id: View; label: string; icon: React.ReactNode }[] = [
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+    ),
+  },
+  {
+    id: 'expenses',
+    label: 'Gastos',
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
     ),
   },
@@ -150,32 +150,30 @@ export function Sidebar({ activeView, onNavigate }: SidebarProps) {
   return (
     <aside className={`flex h-full w-56 flex-col ${bgClass} ${borderClass}`}>
       <div className="px-4 py-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {hasLogo ? (
-              <img
-                src={`data:image/png;base64,${businessLogo}`}
-                alt="Logo"
-                title={businessName}
-                className="h-8 w-8 shrink-0 rounded-lg object-contain"
-              />
-            ) : (
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-            )}
-            <div className="min-w-0">
-              <p className="font-display text-base font-bold leading-tight text-white tracking-tight line-clamp-1">{businessName}</p>
-              <p className="text-[10px] text-gray-500 uppercase tracking-widest line-clamp-1">{businessTagline}</p>
-            </div>
-          </div>
+        <div className="relative flex flex-col items-center gap-3 text-center">
           <button
             onClick={toggleSidebar}
-            className="rounded-md p-1 text-gray-500 hover:bg-gray-800 hover:text-white transition-colors"
+            className="absolute right-0 top-0 rounded-md p-1 text-gray-500 hover:bg-gray-800 hover:text-white transition-colors"
             title="Colapsar sidebar"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
             </svg>
           </button>
+          {hasLogo ? (
+            <img
+              src={`data:image/png;base64,${businessLogo}`}
+              alt="Logo"
+              title={businessName}
+              className="h-14 w-14 shrink-0 rounded-lg object-contain"
+            />
+          ) : (
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+          )}
+          <div className="w-full min-w-0 px-5">
+            <p className="font-display text-base font-bold leading-tight text-white tracking-tight truncate">{businessName}</p>
+            <p className="text-[10px] text-gray-500 uppercase tracking-widest truncate">{businessTagline}</p>
+          </div>
         </div>
       </div>
 

@@ -30,6 +30,9 @@ const ReceiptItemSchema = z.object({
 const ReceiptInputSchema = z.object({
   businessName: z.string().optional(),
   businessTagline: z.string().optional(),
+  businessOwnerName: z.string().max(120).optional(),
+  businessPhone: z.string().max(40).optional(),
+  businessInstagram: z.string().max(120).optional(),
   pdfPageSize: z.enum(['A4', 'Letter', 'Legal']).optional(),
   pdfAccentColor: z.string().regex(/^#([0-9a-fA-F]{6})$/, 'Color hex inválido').optional(),
   businessLogoBase64: z

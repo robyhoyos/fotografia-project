@@ -364,6 +364,50 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.PDF.GENERATE_RECEIPT, payload),
   },
 
+  // ─── Gastos (solo ADMIN) ─────────────────────────────────
+
+  expenses: {
+    /**
+     * @description Lista gastos con filtros opcionales
+     * @param payload - { month?, year?, eventId?, category? }
+     * @returns ApiResponse<ExpenseRecord[]>
+     */
+    getAll: (payload?: unknown) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXPENSES.GET_ALL, payload ?? {}),
+
+    /**
+     * @description Totales del período: mes, eventos y operativos
+     * @param payload - { month?, year?, category? }
+     * @returns ApiResponse<ExpenseSummary>
+     */
+    getSummary: (payload?: unknown) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXPENSES.GET_SUMMARY, payload ?? {}),
+
+    /**
+     * @description Registra un gasto (solo ADMIN)
+     * @param payload - CreateExpenseInput
+     * @returns ApiResponse<ExpenseRecord>
+     */
+    create: (payload: unknown) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXPENSES.CREATE, payload),
+
+    /**
+     * @description Actualiza un gasto (solo ADMIN)
+     * @param payload - UpdateExpenseInput
+     * @returns ApiResponse<ExpenseRecord>
+     */
+    update: (payload: unknown) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXPENSES.UPDATE, payload),
+
+    /**
+     * @description Elimina un gasto (solo ADMIN)
+     * @param payload - { id: string }
+     * @returns ApiResponse<boolean>
+     */
+    delete: (payload: { id: string }) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXPENSES.DELETE, payload),
+  },
+
   // ─── Exportación ──────────────────────────────────────────
 
   export: {

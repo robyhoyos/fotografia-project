@@ -8,6 +8,7 @@
 // (env("DATABASE_URL")) resuelva al archivo correcto en producción.
 
 import { ensureDatabaseDir, getDatabasePath, isPackaged } from './paths'
+import { applyMigrations } from './migrate'
 
 // Asegurar que la carpeta de la BD exista (siempre, para crear userData en prod).
 ensureDatabaseDir()
@@ -37,5 +38,11 @@ if (!process.env.DATABASE_URL) {
 if (isPackaged()) {
   console.info(`[Main] Base de datos: ${getDatabasePath()}`)
 }
+
+// Aplicar migraciones pendientes ANTES de que la app consulte Prisma. El
+// arranque se inicia ya, al importar este módulo, y index.ts espera esta
+// promesa antes de `prisma.$connect()`. Así tablas nuevas (Expense, etc.)
+// existen siempre, tanto en desarrollo como en la app instalada.
+export const databaseReady: Promise<void> = applyMigrations()
 
 export {}

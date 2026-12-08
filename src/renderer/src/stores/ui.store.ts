@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ParticipantSummary, EventWithParticipants } from '../../../../shared/types/ipc'
 
-export type AppView = 'events' | 'scanner' | 'dashboard' | 'alerts' | 'clients' | 'settings'
+export type AppView = 'events' | 'dashboard' | 'alerts' | 'clients' | 'settings' | 'expenses'
 
 interface UIState {
   theme: 'dark' | 'light'
@@ -57,9 +57,6 @@ interface UIState {
   toggleParticipantSelection: (id: string) => void
   selectAllParticipants: (ids: string[]) => void
   clearSelection: () => void
-
-  scannerEventId: string | null
-  setScannerEventId: (id: string | null) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -140,9 +137,6 @@ export const useUIStore = create<UIState>()(
         set({ selectedParticipantIds: ids }),
       clearSelection: () =>
         set({ selectedParticipantIds: [] }),
-
-      scannerEventId: null,
-      setScannerEventId: (id) => set({ scannerEventId: id }),
     }),
     {
       name: 'photo-app-ui',

@@ -8,8 +8,8 @@ import { execFile, execSync } from 'child_process'
 import { isPackaged } from './database/paths'
 // El bootstrap DEBE importarse antes de ./database/prisma para que DATABASE_URL
 // esté definido (ruta escribible en producción) cuando se construya PrismaClient.
-import './database/bootstrap'
-import { applyMigrations } from './database/migrate'
+// Además inicia las migraciones pendientes; index.ts espera `databaseReady`.
+import { databaseReady } from './database/bootstrap'
 import prisma from './database/prisma'
 import { EventRepository } from './repositories/event.repository'
 import { ParticipantRepository } from './repositories/participant.repository'
@@ -23,6 +23,9 @@ import { PaymentService } from './services/payment.service'
 import { registerPaymentHandlers } from './handlers/payment.handler'
 import { registerPdfHandlers } from './handlers/pdf.handler'
 import { registerExportHandlers } from './handlers/export.handler'
+import { ExpenseRepository } from './repositories/expense.repository'
+import { ExpenseService } from './services/expense.service'
+import { registerExpenseHandlers } from './handlers/expense.handler'
 import { SettingsRepository } from './repositories/settings.repository'
 import { SettingsService } from './services/settings.service'
 import { registerSettingsHandlers } from './handlers/settings.handler'
@@ -51,7 +54,7 @@ let mainWindow: BrowserWindow | null = null
  * queda en blanco. Este helper reintenta hasta que Vite responda.
  */
 function loadDevRenderer(win: BrowserWindow): void {
-  const DEV_URL = 'http://localhost:5173'
+  const DEV_URL = 'http://localhost:5190'
   const MAX_ATTEMPTS = 40 // ~20s (500ms por intento)
 
   let attempts = 0
@@ -190,6 +193,7 @@ async function initializeServices(): Promise<void> {
   const paymentService = new PaymentService(paymentRepo)
   const statsService = new StatsService(new StatsRepository())
   const incidentService = new IncidentService(new IncidentRepository(prisma), prisma)
+  const expenseService = new ExpenseService(new ExpenseRepository(prisma))
 
   // Handlers IPC (puente entre Renderer y Services)
   registerAuthHandlers()
@@ -202,6 +206,7 @@ async function initializeServices(): Promise<void> {
   registerSettingsHandlers(settingsService)
   registerStatsHandlers(statsService)
   registerIncidentHandlers(incidentService)
+  registerExpenseHandlers(expenseService)
   registerDialogHandlers()
 
   console.info('[Main] Services y handlers IPC inicializados')
@@ -210,9 +215,9 @@ async function initializeServices(): Promise<void> {
 // ─── Lifecycle de la aplicación ──────────────────────────────────────
 
 app.whenReady().then(async () => {
-  // En producción, aplicar migraciones pendientes (crea la BD en instalaciones
-  // nuevas y actualiza el esquema en versiones previas sin perder datos).
-  await applyMigrations()
+  // Esperar las migraciones pendientes iniciadas por bootstrap.ts (crea la BD
+  // en instalaciones nuevas y actualiza el esquema sin perder datos).
+  await databaseReady
 
   // Conectar a Prisma/SQLite
   await prisma.$connect()

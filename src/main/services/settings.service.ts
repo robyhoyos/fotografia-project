@@ -34,6 +34,30 @@ export const DEFAULT_SETTINGS: Array<{
       'Frase corta bajo el nombre para dar identidad a tus recibos. Ej: "Comuniones, bodas y retratos".',
   },
   {
+    key: 'business_owner_name',
+    value: 'Oscar Andrés Victoria Victoria',
+    label: 'Nombre del propietario',
+    category: 'negocio',
+    description:
+      'Tu nombre completo. Aparece debajo del nombre del negocio en los recibos PDF.',
+  },
+  {
+    key: 'business_phone',
+    value: '3128167484',
+    label: 'Teléfono / WhatsApp',
+    category: 'negocio',
+    description:
+      'Número de contacto que aparece en los recibos. Ej: 3128167484.',
+  },
+  {
+    key: 'business_instagram',
+    value: '@victoriavisual.estudiocreativo',
+    label: 'Instagram',
+    category: 'negocio',
+    description:
+      'Usuario de Instagram que aparece en los recibos. Ej: @victoriavisual.estudiocreativo.',
+  },
+  {
     key: 'pdf_page_size',
     value: 'A4',
     label: 'Tamaño de página del recibo',

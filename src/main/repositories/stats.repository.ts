@@ -11,7 +11,14 @@ import type {
   DashboardMonthlyStats,
 } from '../../../shared/types/ipc'
 
-const CATEGORIES = ['SACRAMENTAL', 'ESCOLAR', 'ESTUDIO'] as const
+const CATEGORIES = [
+  'SACRAMENTAL',
+  'ESCOLAR',
+  'ESTUDIO',
+  'VASOS_Y_CAMISETAS',
+  'BODAS_Y_15',
+  'MARKETING_DIGITAL',
+] as const
 
 const MONTH_NAMES = [
   'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
@@ -56,7 +63,12 @@ export class StatsRepository {
       ...(dateTo && { date: { lte: new Date(dateTo + 'T23:59:59.999Z') } }),
     }
 
-    const [events, rawParticipants] = await Promise.all([
+    const expenseDateWhere: Record<string, unknown> = {
+      ...(dateFrom && { date: { gte: new Date(dateFrom) } }),
+      ...(dateTo && { date: { lte: new Date(dateTo + 'T23:59:59.999Z') } }),
+    }
+
+    const [events, rawParticipants, expenseRows] = await Promise.all([
       prisma.event.findMany({
         where: eventWhere,
         include: { _count: { select: { participants: true } } },
@@ -80,6 +92,10 @@ export class StatsRepository {
           },
         },
       }),
+      prisma.expense.findMany({
+        where: expenseDateWhere,
+        select: { amount: true },
+      }),
     ])
 
     const participants = rawParticipants.map((p) => ({
@@ -89,6 +105,8 @@ export class StatsRepository {
 
     const totalRevenue = participants.reduce((sum, p) => sum + p.totalDue, 0)
     const collected = participants.reduce((sum, p) => sum + (p.paidAmount || 0), 0)
+    const totalExpenses = expenseRows.reduce((sum, e) => sum + e.amount, 0)
+    const netProfit = collected - totalExpenses
 
     const delivered = participants.filter((p) => p.status === 'ENTREGADO').length
     const cancelled = participants.filter((p) => p.status === 'CANCELADO').length
@@ -161,6 +179,8 @@ export class StatsRepository {
       totalRevenue,
       collected,
       outstanding: Math.max(totalRevenue - collected, 0),
+      totalExpenses,
+      netProfit,
       byCategory,
       monthly,
       lastEvents,

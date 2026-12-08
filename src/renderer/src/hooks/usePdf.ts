@@ -12,6 +12,9 @@ export function useGenerateReceipt() {
     mutationFn: async (data: {
       businessName?: string
       businessTagline?: string
+      businessOwnerName?: string
+      businessPhone?: string
+      businessInstagram?: string
       pdfPageSize?: 'A4' | 'Letter' | 'Legal'
       pdfAccentColor?: string
       businessLogoBase64?: string

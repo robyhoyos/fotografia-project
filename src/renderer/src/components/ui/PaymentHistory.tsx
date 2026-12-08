@@ -57,6 +57,9 @@ export function PaymentHistory({
   const paymentMethods = usePaymentMethods()
   const businessName = useSettingValue('business_name', 'FotoApp')
   const businessTagline = useSettingValue('business_tagline', 'Gestión Fotográfica de Eventos')
+  const businessOwnerName = useSettingValue('business_owner_name', 'Oscar Andrés Victoria Victoria')
+  const businessPhone = useSettingValue('business_phone', '3128167484')
+  const businessInstagram = useSettingValue('business_instagram', '@victoriavisual.estudiocreativo')
   const pdfPageSize = useSettingValue('pdf_page_size', 'A4')
   const pdfAccentColor = useSettingValue('pdf_accent_color', '#22c55e')
   const businessLogoBase64 = useSettingValue('business_logo', '')
@@ -136,6 +139,9 @@ export function PaymentHistory({
       {
         businessName,
         businessTagline,
+        businessOwnerName,
+        businessPhone,
+        businessInstagram,
         pdfPageSize: pdfPageSize as 'A4' | 'Letter' | 'Legal',
         pdfAccentColor,
         businessLogoBase64: businessLogoBase64 || undefined,

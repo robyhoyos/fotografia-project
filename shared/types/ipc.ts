@@ -78,6 +78,15 @@ export const IPC_CHANNELS = {
     GENERATE_RECEIPT: 'pdf:generateReceipt',
   } as const,
 
+  // ─── Gastos (operativos y de eventos) ─────────────────────
+  EXPENSES: {
+    GET_ALL: 'expenses:getAll',
+    GET_SUMMARY: 'expenses:getSummary',
+    CREATE: 'expenses:create',
+    UPDATE: 'expenses:update',
+    DELETE: 'expenses:delete',
+  } as const,
+
   // ─── Exportación ──────────────────────────────────────────
   EXPORT: {
     XLSX_PARTICIPANTS: 'export:xlsxParticipants',
@@ -126,6 +135,7 @@ export type CustomerChannel = typeof IPC_CHANNELS.CUSTOMERS
 export type DatabaseChannel = typeof IPC_CHANNELS.DATABASE
 export type PaymentChannel = typeof IPC_CHANNELS.PAYMENTS
 export type PdfChannel = typeof IPC_CHANNELS.PDF
+export type ExpenseChannel = typeof IPC_CHANNELS.EXPENSES
 export type ExportChannel = typeof IPC_CHANNELS.EXPORT
 export type SettingsChannel = typeof IPC_CHANNELS.SETTINGS
 export type DashboardChannel = typeof IPC_CHANNELS.DASHBOARD
@@ -343,6 +353,8 @@ export interface DashboardStats {
   totalRevenue: number
   collected: number
   outstanding: number
+  totalExpenses: number
+  netProfit: number
   byCategory: DashboardCategoryStats[]
   monthly: DashboardMonthlyStats[]
   lastEvents: EventWithParticipants[]
@@ -537,3 +549,52 @@ export interface ExportXlsxResult {
   path: string
   count: number
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Gastos (operativos y de eventos)
+// ═══════════════════════════════════════════════════════════════
+
+export type ExpenseCategory =
+  | 'IMPRESION_LABORATORIO'
+  | 'INSUMOS_PRODUCTOS'
+  | 'TRANSPORTE_VIATICOS'
+  | 'EQUIPO_ACCESORIOS'
+  | 'PUBLICIDAD_MARKETING'
+  | 'OTROS'
+
+/** Gasto tal como llega al renderer (fechas serializadas). */
+export interface ExpenseRecord {
+  id: string
+  description: string
+  amount: number
+  category: ExpenseCategory
+  date: string
+  method: string | null
+  notes: string | null
+  eventId: string | null
+  eventName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** Filtros de consulta de gastos. */
+export interface ExpenseFilters {
+  month?: number
+  year?: number
+  eventId?: string
+  category?: ExpenseCategory
+}
+
+/**
+ * Resumen de gastos del período consultado.
+ * - monthTotal: total del mes/año seleccionado.
+ * - eventsTotal: gastos vinculados a un evento.
+ * - operationalTotal: gastos sin evento (operativos).
+ */
+export interface ExpenseSummary {
+  monthTotal: number
+  eventsTotal: number
+  operationalTotal: number
+  count: number
+}
+

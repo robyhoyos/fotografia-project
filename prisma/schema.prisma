@@ -71,6 +71,18 @@ enum PaymentStatus {
   PAGO_TOTAL
 }
 
+// ─── Categorías de Gasto ────────────────────────────────────────────
+// Clasifican los gastos operativos y de eventos para el control de utilidad.
+
+enum ExpenseCategory {
+  IMPRESION_LABORATORIO
+  INSUMOS_PRODUCTOS
+  TRANSPORTE_VIATICOS
+  EQUIPO_ACCESORIOS
+  PUBLICIDAD_MARKETING
+  OTROS
+}
+
 // ─── Modelo: Evento ─────────────────────────────────────────────────
 // Representa una sesión fotográfica o evento programado.
 // Un evento puede tener múltiples participantes (ej: 100 alumnos en una comunión).
@@ -94,6 +106,9 @@ model Event {
 
   // Relación 1:N → Un evento puede tener incidencias asociadas
   incidents   Incident[]
+
+  // Relación 1:N → Un evento puede tener gastos asociados
+  expenses    Expense[]
 
   @@index([category])
   @@index([subtype])
@@ -190,6 +205,28 @@ model Incident {
   @@index([status])
   @@index([type])
   @@index([eventId])
+}
+
+// ─── Modelo: Gasto ──────────────────────────────────────────────────
+// Gasto operativo o asociado a un evento (impresión, insumos, transporte,
+// equipo, publicidad). Permite calcular utilidad neta por período/evento.
+
+model Expense {
+  id          String          @id @default(cuid())
+  description String
+  amount      Int
+  category    ExpenseCategory
+  date        DateTime        @default(now())
+  method      String?
+  notes       String?
+  eventId     String?
+  event       Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([date])
+  @@index([eventId])
+  @@index([category])
 }
 
 // ═══════════════════════════════════════════════════════════════

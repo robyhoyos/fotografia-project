@@ -182,6 +182,8 @@ export class EventRepository {
       select: {
         quantity: true,
         unitPrice: true,
+        totalAmount: true,
+        items: true,
         status: true,
         paidAmount: true,
       },
@@ -199,8 +201,19 @@ export class EventRepository {
     const pending = totalParticipants - delivered
 
     const totalRevenue = participants.reduce((sum, p) => {
+      // Regla unificada: totalAmount → suma de ítems → unitPrice/coverPrice * cantidad
+      if (typeof p.totalAmount === 'number' && p.totalAmount > 0) {
+        return sum + p.totalAmount
+      }
+      if (Array.isArray(p.items)) {
+        const itemsTotal = (p.items as Array<{ subtotal?: number }>).reduce(
+          (acc, item) => acc + (item.subtotal || 0),
+          0
+        )
+        if (itemsTotal > 0) return sum + itemsTotal
+      }
       const price = p.unitPrice ?? event?.coverPrice ?? 0
-      return sum + price * p.quantity
+      return sum + price * (p.quantity ?? 1)
     }, 0)
 
     const collected = participants.reduce(

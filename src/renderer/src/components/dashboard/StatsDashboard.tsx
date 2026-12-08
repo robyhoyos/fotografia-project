@@ -115,6 +115,22 @@ export function StatsDashboard() {
             <KpiCard label="Cancelados" value={data.cancelled} small color={t.dangerText} />
           </div>
 
+          {/* ─── Saldo general: gastos y utilidad neta ──────── */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <KpiCard
+              label="Gastos Totales"
+              value={formatCOP(data.totalExpenses)}
+              icon={ExpenseIcon}
+              color={t.dangerText}
+            />
+            <KpiCard
+              label="Utilidad Neta"
+              value={formatCOP(data.netProfit)}
+              icon={ProfitIcon}
+              color={data.netProfit >= 0 ? t.okText : t.dangerText}
+            />
+          </div>
+
           {data.totalEvents === 0 && (
             <div className={`flex flex-col items-center justify-center py-12 ${t.textMuted}`}>
               <svg className={`h-12 w-12 mb-4 ${t.textFaint}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -324,6 +340,22 @@ function ClockIcon({ className }: { className?: string }) {
   )
 }
 
+function ExpenseIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+    </svg>
+  )
+}
+
+function ProfitIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+    </svg>
+  )
+}
+
 // ─── Skeleton de carga ─────────────────────────────────────────────
 
 function LoadingSkeleton() {
@@ -369,22 +401,32 @@ function ReceivablesPanel() {
 
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className={`text-sm font-medium uppercase tracking-wider ${t.textMuted}`}>
             Cuentas por Cobrar
           </h3>
           <p className={`text-xs mt-0.5 ${t.textFaint}`}>
             {data.length} saldo{data.length === 1 ? '' : 's'} pendiente
-            {data.length > 0 && ` · ${formatCOP(totalOutstanding)}`}
           </p>
         </div>
-        <button
-          onClick={() => refetch()}
-          className="text-xs text-gray-400 hover:text-emerald-400 transition-colors"
-        >
-          Refrescar
-        </button>
+        <div className="flex items-center gap-3">
+          <div className={`rounded-xl border px-4 py-2 text-right ${t.border} ${t.cardBg}`}>
+            <p className={`text-[10px] font-semibold uppercase tracking-wider ${t.textMuted}`}>
+              Total general por cobrar
+            </p>
+            <p className={`text-lg font-bold ${t.accent}`}>
+              {formatCOP(totalOutstanding)}{' '}
+              <span className={`text-[10px] font-semibold ${t.textMuted}`}>COP</span>
+            </p>
+          </div>
+          <button
+            onClick={() => refetch()}
+            className="text-xs text-gray-400 hover:text-emerald-400 transition-colors"
+          >
+            Refrescar
+          </button>
+        </div>
       </div>
 
       <div className={`rounded-xl border overflow-hidden ${t.border} ${t.cardBg}`}>

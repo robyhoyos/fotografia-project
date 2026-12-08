@@ -27,6 +27,8 @@ import type {
   StoredEvent,
   StoredPayment,
   ExportXlsxResult,
+  ExpenseRecord,
+  ExpenseSummary,
 } from '../../../../shared/types/ipc'
 import type {
   CreateEventInput,
@@ -42,6 +44,11 @@ import type {
   BulkDeleteInput,
   ImportCsvInput,
 } from '../../../../shared/schemas/participant.schema'
+import type {
+  CreateExpenseInput,
+  UpdateExpenseInput,
+  ExpenseFiltersInput,
+} from '../../../../shared/schemas/expense.schema'
 
 declare global {
   interface Window {
@@ -97,6 +104,13 @@ declare global {
       }
       export: {
         xlsxParticipants: (payload: { eventId: string }) => Promise<ApiResponse<ExportXlsxResult>>
+      }
+      expenses: {
+        getAll: (payload?: ExpenseFiltersInput) => Promise<ApiResponse<ExpenseRecord[]>>
+        getSummary: (payload?: ExpenseFiltersInput) => Promise<ApiResponse<ExpenseSummary>>
+        create: (payload: CreateExpenseInput) => Promise<ApiResponse<ExpenseRecord>>
+        update: (payload: UpdateExpenseInput) => Promise<ApiResponse<ExpenseRecord>>
+        delete: (payload: { id: string }) => Promise<ApiResponse<boolean>>
       }
       settings: {
         getAll: () => Promise<ApiResponse<Record<string, Array<{ key: string; value: string; category: string; label: string; description: string | null }>>>>

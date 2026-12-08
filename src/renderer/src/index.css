@@ -135,3 +135,28 @@ button:focus-visible {
 .animate-slide-in-up {
   animation: slide-in-up 0.25s ease-out;
 }
+
+/* Pantalla de inicio de sesión (Victoria Visual) */
+.login-input {
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.login-input::placeholder {
+  color: #66726d;
+}
+
+.login-input:focus {
+  outline: none;
+  border-color: #a855f7 !important;
+  box-shadow: 0 0 0 3px #a855f733;
+}
+
+.login-eye-btn {
+  color: #9aa6b2;
+  transition: color 0.15s ease;
+}
+
+.login-eye-btn:hover {
+  color: #fff;
+}

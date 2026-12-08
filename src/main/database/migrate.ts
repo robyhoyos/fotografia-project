@@ -1,11 +1,11 @@
 // src/main/database/migrate.ts
-// Aplicación de migraciones de Prisma en PRODUCCIÓN (app empaquetada).
+// Aplicación automática de migraciones de Prisma al arrancar.
 //
-// En desarrollo las migraciones se aplican a mano con `npm run prisma:migrate`
-// (prisma migrate dev). En el instalador del cliente NO existe ese paso,
-// por lo que al arrancar la app empaquetada se debe ejecutar `prisma migrate deploy`
-// para que una instalación nueva cree la BD y una actualización aplique los
-// cambios de esquema SIN perder los datos existentes.
+// `prisma migrate deploy` se ejecuta tanto en desarrollo como en la app
+// empaquetada para que una instalación nueva cree la BD y una actualización
+// aplique los cambios de esquema SIN perder los datos existentes. En desarrollo
+// esto evita el clásico "The table main.Expense does not exist" cuando se
+// arranca la app antes de correr `npm run prisma:migrate`.
 //
 // `prisma migrate deploy`:
 //  - Es NO interactivo (no pide confirmación), ideal para un arranque automático.
@@ -23,31 +23,25 @@ import path from 'path'
 import fs from 'fs'
 import { getDatabasePath, isPackaged } from './paths'
 
+let migrationsApplied = false
+
 /**
  * @function resolveDataSourceUrl
  * @description Devuelve la URL file: de la BD en uso, en la misma forma
  * ("file:C:/...") que bootstrap.ts genera antes de construir PrismaClient.
+ * Si el entorno ya definió DATABASE_URL (tests e2e), se respeta.
  */
 function resolveDataSourceUrl(): string {
-  return `file:${getDatabasePath().replace(/\\/g, '/')}`
+  return process.env.DATABASE_URL ?? `file:${getDatabasePath().replace(/\\/g, '/')}`
 }
 
 /**
- * @function runPrismaMigrateDeploy
- * @description Ejecuta `prisma migrate deploy` contra la BD de producción.
- * Solo actúa cuando la app está empaquetada; en desarrollo no hace nada
- * (se migra manualmente con `npm run prisma:migrate`).
- *
- * Se invoca ANTES de `prisma.$connect()`. Si falla se loguea el error pero la
- * app continúa el arranque para no dejarla inoperante (el fallo suele deberse a
- * un entorno sin permisos o a un CLI ausente en builds antiguos).
+ * @function resolvePrismaPaths
+ * @description Ubica el CLI y el schema tanto en desarrollo como empaquetado.
+ * En desarrollo el schema vive en <proyecto>/prisma; en producción se copia a
+ * resources/prisma.
  */
-export async function applyMigrations(): Promise<void> {
-  if (!isPackaged()) {
-    console.info('[Migrate] En desarrollo, se omiten migraciones (se usan con npm run prisma:migrate)')
-    return
-  }
-
+function resolvePrismaPaths(): { cliPath: string; schemaPath: string } | null {
   const cliPath = path.join(
     app.getAppPath(),
     'node_modules',
@@ -55,30 +49,53 @@ export async function applyMigrations(): Promise<void> {
     'build',
     'index.js',
   )
-  const schemaPath = path.join(process.resourcesPath, 'prisma', 'schema.prisma')
+  const schemaPath = isPackaged()
+    ? path.join(process.resourcesPath, 'prisma', 'schema.prisma')
+    : path.join(app.getAppPath(), 'prisma', 'schema.prisma')
 
   if (!fs.existsSync(cliPath)) {
-    console.warn('[Migrate] CLI de Prisma no encontrado en el build:', cliPath)
-    return
+    console.warn('[Migrate] CLI de Prisma no encontrado:', cliPath)
+    return null
   }
   if (!fs.existsSync(schemaPath)) {
-    console.warn('[Migrate] Schema de Prisma no encontrado en el build:', schemaPath)
-    return
+    console.warn('[Migrate] Schema de Prisma no encontrado:', schemaPath)
+    return null
   }
+
+  return { cliPath, schemaPath }
+}
+
+function migrationEnv(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    DATABASE_URL: resolveDataSourceUrl(),
+  }
+}
+
+/**
+ * @function applyMigrations
+ * @description Ejecuta `prisma migrate deploy` antes de `prisma.$connect()`.
+ * Se inicia desde bootstrap.ts lo antes posible y se espera en index.ts.
+ * Si falla se loguea el error pero la app continúa el arranque para no dejarla
+ * inoperante (el fallo suele deberse a un entorno sin permisos o a un CLI
+ * ausente en builds antiguos).
+ */
+export async function applyMigrations(): Promise<void> {
+  if (migrationsApplied) return
+
+  const paths = resolvePrismaPaths()
+  if (!paths) return
 
   console.info('[Migrate] Aplicando migraciones de base de datos...')
   await new Promise<void>((resolve) => {
     execFile(
       process.execPath,
-      [cliPath, 'migrate', 'deploy', '--schema', schemaPath],
+      [paths.cliPath, 'migrate', 'deploy', '--schema', paths.schemaPath],
       {
-        env: {
-          ...process.env,
-          ELECTRON_RUN_AS_NODE: '1',
-          DATABASE_URL: resolveDataSourceUrl(),
-        },
+        env: migrationEnv(),
         windowsHide: true,
-        cwd: path.dirname(schemaPath),
+        cwd: path.dirname(paths.schemaPath),
       },
       (error, stdout, stderr) => {
         if (stdout) console.info('[Migrate] ' + stdout.trim())
@@ -86,6 +103,7 @@ export async function applyMigrations(): Promise<void> {
         if (error) {
           console.warn('[Migrate] No se pudieron aplicar migraciones:', error.message)
         } else {
+          migrationsApplied = true
           console.info('[Migrate] Migraciones aplicadas correctamente')
         }
         resolve()

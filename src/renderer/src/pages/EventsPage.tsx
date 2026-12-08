@@ -19,6 +19,7 @@ import { ParticipantTable } from '../components/tables/ParticipantTable'
 import { ParticipantDrawer } from '../components/drawers/ParticipantDrawer'
 import { PaymentDrawer } from '../components/drawers/PaymentDrawer'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { EventExpensesPanel } from '../components/events/EventExpensesPanel'
 import { useToast } from '../hooks/useToast'
 import { useRole } from '../hooks/useRole'
 import { formatCOP } from '../lib/format'
@@ -31,7 +32,6 @@ export function EventsPage() {
     theme,
     toggleTheme,
     openDrawer,
-    setScannerEventId,
     consumeRequestedEvent,
     selectedEventId,
     setSelectedEventId,
@@ -197,12 +197,6 @@ export function EventsPage() {
     })
   }
 
-  const handleScanEvent = () => {
-    if (selectedEventId) {
-      setScannerEventId(selectedEventId)
-    }
-  }
-
   const handleStatusChange = (newStatus: string) => {
     if (!selectedEventId) return
     const label = newStatus === 'ACTIVO' ? 'activo' : newStatus === 'FINALIZADO' ? 'finalizado' : 'cancelado'
@@ -234,37 +228,39 @@ export function EventsPage() {
   )
 
   return (
-    <div className={`min-h-screen ${bgClass} ${textClass}`}>
+    <div className={`min-h-screen overflow-x-hidden ${bgClass} ${textClass}`}>
       <header className={`border-b px-8 py-6 ${t.border}`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              {selectedEvent ? (
-                <span className="flex items-center gap-3">
-                  <button
-                    onClick={handleBackToEvents}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${t.btnGhost}`}
-                    title="Volver a Gestión de Eventos"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7 7-7m8 14l-7-7 7-7" />
-                    </svg>
-                    Atrás
-                  </button>
-                  {selectedEvent.name}
-                </span>
-              ) : (
-                'Gestión de Eventos'
-              )}
-            </h1>
-            <p className={`mt-1 text-sm ${mutedText}`}>
-              {selectedEvent
-                ? `${selectedEvent._count?.participants ?? 0} participantes • ${selectedEvent.category}`
-                : 'Eventos fotográficos y participantes'}
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight">
+                {selectedEvent ? (
+                  <span className="flex items-center gap-3">
+                    <button
+                      onClick={handleBackToEvents}
+                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${t.btnGhost}`}
+                      title="Volver a Gestión de Eventos"
+                    >
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7 7-7m8 14l-7-7 7-7" />
+                      </svg>
+                      Atrás
+                    </button>
+                    {selectedEvent.name}
+                  </span>
+                ) : (
+                  'Gestión de Eventos'
+                )}
+              </h1>
+              <p className={`mt-1 text-sm ${mutedText}`}>
+                {selectedEvent
+                  ? `${selectedEvent._count?.participants ?? 0} participantes • ${selectedEvent.category}`
+                  : 'Eventos fotográficos y participantes'}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={toggleTheme}
               className={`rounded-lg p-2 transition-colors ${t.iconBtn}`}
@@ -295,15 +291,6 @@ export function EventsPage() {
 
             {selectedEventId && (
               <>
-                <button
-                  onClick={handleScanEvent}
-className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${t.btnGhost}`}
-                  >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                  </svg>
-                  Escanear
-                </button>
                 {!readOnly && (
                   <button
                     onClick={() => openDrawer('import-csv', { eventId: selectedEventId })}
@@ -369,7 +356,7 @@ className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-m
         </div>
       </header>
 
-      <main className="px-8 py-6">
+      <main className="min-w-0 overflow-x-hidden px-8 py-6">
         {!selectedEventId ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -426,11 +413,12 @@ className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-m
         ) : (
           <div className="space-y-4">
             {eventStats ? (
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                   label="Total"
                   value={eventStats.totalParticipants}
                   color={t.textPrimary}
+                  subtitle={`Pendientes: ${eventStats.pending}`}
                 />
                 <StatCard
                   label="Entregados"
@@ -438,18 +426,23 @@ className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-m
                   color={t.okText}
                 />
                 <StatCard
-                  label="Pendientes"
-                  value={eventStats.pending}
-                  color={t.accent}
+                  label="Recaudado"
+                  value={`${formatCOP(eventStats.collected)} COP`}
+                  color={t.okText}
                 />
                 <StatCard
-                  label="Cobrado"
-                  value={formatCOP(eventStats.collected)}
-                  color={t.okText}
+                  label="Saldo por Cobrar"
+                  value={`${formatCOP(
+                    Math.max(eventStats.totalRevenue - eventStats.collected, 0)
+                  )} COP`}
+                  color={t.accent}
+                  subtitle={`Adeudado: ${formatCOP(
+                    eventStats.totalRevenue
+                  )} · Recaudado: ${formatCOP(eventStats.collected)}`}
                 />
               </div>
             ) : selectedEvent && (
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                   label="Total"
                   value={selectedEvent._count?.participants ?? 0}
@@ -457,13 +450,13 @@ className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-m
                 />
                 <StatCard
                   label="Precio Base"
-                  value={formatCOP(selectedEvent.coverPrice)}
+                  value={`${formatCOP(selectedEvent.coverPrice)} COP`}
                   color={t.accent}
                 />
                 <StatCard
-                  label="Por Cobrar"
-                  value={0}
-                  color={t.textMuted}
+                  label="Saldo por Cobrar"
+                  value="0 COP"
+                  color={t.accent}
                 />
               </div>
             )}
@@ -496,6 +489,14 @@ className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-m
                   </button>
                 ))}
               </div>
+            )}
+
+            {eventStats && (
+              <EventExpensesPanel
+                eventId={selectedEventId as string}
+                collected={eventStats.collected}
+                readOnly={readOnly}
+              />
             )}
 
             <div className="relative">
@@ -600,18 +601,23 @@ function StatCard({
   label,
   value,
   color,
+  subtitle,
 }: {
   label: string
   value: string | number
   color: string
+  subtitle?: React.ReactNode
 }) {
   const t = useThemeTokens()
   return (
-    <div className={`rounded-xl border p-4 ${t.border} ${t.cardBg}`}>
+    <div className={`min-w-0 rounded-xl border p-4 ${t.border} ${t.cardBg}`}>
       <p className={`text-xs font-medium uppercase tracking-wider ${t.textMuted}`}>
         {label}
       </p>
-      <p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p>
+      <p className={`mt-1 break-words text-2xl font-bold leading-tight ${color}`}>{value}</p>
+      {subtitle && (
+        <p className={`mt-1.5 text-[11px] leading-snug ${t.textMuted}`}>{subtitle}</p>
+      )}
     </div>
   )
 }
