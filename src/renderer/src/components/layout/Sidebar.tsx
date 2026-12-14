@@ -94,7 +94,23 @@ export function Sidebar({ activeView, onNavigate }: SidebarProps) {
   const businessLogo = useSettingValue('business_logo', '')
   const hasLogo = !!businessLogo && businessLogo.length > 20
 
-  if (!sidebarOpen) return null
+  // Colapsado: deja una barra angosta con el botón para volver a abrir el menú.
+  if (!sidebarOpen) {
+    return (
+      <aside className={`flex h-full w-12 shrink-0 flex-col items-center border-r border-gray-800/50 py-4 ${t.sidebarBg}`}>
+        <button
+          onClick={toggleSidebar}
+          className="rounded-md p-2 text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
+          title="Mostrar menú"
+          aria-label="Mostrar menú"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+          </svg>
+        </button>
+      </aside>
+    )
+  }
 
   const bgClass = t.sidebarBg
   const borderClass = 'border-r border-gray-800/50'

@@ -65,6 +65,35 @@ function resolvePrismaPaths(): { cliPath: string; schemaPath: string } | null {
   return { cliPath, schemaPath }
 }
 
+/**
+ * @function backupBeforeMigrating
+ * @description Copia la BD a <carpeta de la BD>/backups antes de aplicar una
+ * migración nueva. El nombre lleva la última migración incluida en esta versión,
+ * así que la copia se crea una sola vez por cambio de esquema y no se pisa.
+ * En una instalación nueva (sin BD) no hace nada.
+ */
+function backupBeforeMigrating(schemaPath: string): void {
+  if (!isPackaged()) return
+
+  const dbPath = getDatabasePath()
+  if (!fs.existsSync(dbPath)) return
+
+  const latest = fs
+    .readdirSync(path.join(path.dirname(schemaPath), 'migrations'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .pop()
+
+  const backupsDir = path.join(path.dirname(dbPath), 'backups')
+  const target = path.join(backupsDir, `antes-de-${latest}.db`)
+  if (fs.existsSync(target)) return
+
+  fs.mkdirSync(backupsDir, { recursive: true })
+  fs.copyFileSync(dbPath, target)
+  console.info('[Migrate] Copia de seguridad creada:', target)
+}
+
 function migrationEnv(): NodeJS.ProcessEnv {
   return {
     ...process.env,
@@ -86,6 +115,14 @@ export async function applyMigrations(): Promise<void> {
 
   const paths = resolvePrismaPaths()
   if (!paths) return
+
+  // Sin copia de seguridad no se toca la base de datos.
+  try {
+    backupBeforeMigrating(paths.schemaPath)
+  } catch (err) {
+    console.warn('[Migrate] No se pudo crear la copia de seguridad:', (err as Error).message)
+    return
+  }
 
   console.info('[Migrate] Aplicando migraciones de base de datos...')
   await new Promise<void>((resolve) => {
